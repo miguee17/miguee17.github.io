@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>M & I X100PRE</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300&family=Montserrat:wght@300;600&display=swap');
+        
+        body { 
+            background: radial-gradient(circle, #1a0b16 0%, #050505 100%);
+            color: #ff79c6; 
+            font-family: 'JetBrains Mono', monospace; 
+            display: flex; flex-direction: column; align-items: center; justify-content: center; 
+            height: 100vh; margin: 0; overflow: hidden; 
+        }
+
+        canvas { 
+            border-radius: 15px;
+            box-shadow: 0 0 50px rgba(255, 121, 198, 0.1); 
+            background: rgba(0,0,0,0.4);
+        }
+
+        #secret-msg { 
+            position: absolute; display: none; text-align: center; 
+            background: rgba(10, 2, 10, 0.98); padding: 45px; 
+            border: 1px solid #ff79c6; border-radius: 35px; z-index: 100;
+            box-shadow: 0 0 100px rgba(255, 121, 198, 0.7);
+            max-width: 85%;
+            animation: zoomIn 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes zoomIn { from { opacity: 0; transform: scale(0.5); } to { opacity: 1; transform: scale(1); } }
+
+        .quote {
+            font-family: 'Montserrat', sans-serif;
+            font-size: 1.4rem;
+            color: #ffffff;
+            line-height: 1.6;
+            margin: 20px 0;
+            font-weight: 300;
+        }
+
+        .heart-icon { color: #ff5555; font-size: 4rem; margin-bottom: 5px; }
+        
+        .initials-footer { 
+            margin-top: 20px; 
+            font-size: 3.5rem; 
+            letter-spacing: 20px; 
+            font-weight: bold;
+            color: #ff79c6;
+            text-shadow: 0 0 20px rgba(255, 121, 198, 0.8);
+            font-family: 'Montserrat', sans-serif;
+        }
+        
+        .btn-ready {
+            background: transparent; color: #ff79c6; border: 2px solid #ff79c6;
+            padding: 15px 50px; border-radius: 50px; cursor: pointer;
+            font-weight: bold; font-family: inherit; transition: 0.4s;
+            letter-spacing: 2px;
+        }
+        .btn-ready:hover { background: #ff79c6; color: #000; box-shadow: 0 0 30px #ff79c6; }
+    </style>
+</head>
+<body>
+
+    <div id="secret-msg">
+        <div class="heart-icon">❤</div>
+        <p class="quote">"Muchas gracias por sacar mi mejor versión, te amo de aquí hasta donde te lo imagines, el único límite es tu imaginación."</p>
+        <p style="color: #bd93f9; font-weight: bold; font-size: 1.1rem;">26-12-26 ✈️</p>
+        <div class="initials-footer">M+I</div>
+    </div>
+
+    <h1 id="status" style="letter-spacing: 8px; font-size: 0.7rem; opacity: 0.4; margin-bottom: 15px;">NUESTRO FUTURO...</h1>
+    <canvas id="gameCanvas"></canvas>
+
+    <button id="startBtn" class="btn-ready">COMPILAR POSIBILIDADES...</button>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const startBtn = document.getElementById('startBtn');
+const secretMsg = document.getElementById('secret-msg');
+
+const res = 16; 
+canvas.width = window.innerWidth > 700 ? 700 : 350;
+canvas.height = 450;
+const COLS = Math.floor(canvas.width / res);
+const ROWS = Math.floor(canvas.height / res);
+
+let grid = new Array(COLS).fill(null).map(() => new Array(ROWS).fill(0));
+let pairs = []; 
+let startTime = 0;
+let phase = "sim";
+
+function seedMI() {
+    const mX = 6, mY = 10;
+    for(let y=0; y<10; y++) { grid[mX][mY+y] = 1; grid[mX+8][mY+y] = 1; }
+    grid[mX+1][mY+1]=1; grid[mX+2][mY+2]=1; grid[mX+3][mY+3]=1; grid[mX+4][mY+4]=1;
+    grid[mX+5][mY+3]=1; grid[mX+6][mY+2]=1; grid[mX+7][mY+1]=1;
+
+    const iX = 30, iY = 10;
+    for(let y=0; y<10; y++) { grid[iX][iY+y] = 1; }
+    for(let x=-3; x<=3; x++) { grid[iX+x][iY] = 1; grid[iX+x][iY+9] = 1; }
+}
+
+function render(time) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#ff79c6';
+    
+    if (phase === "sim") {
+        for (let col = 0; col < COLS; col++) {
+            for (let row = 0; row < ROWS; row++) {
+                if (grid[col][row]) {
+                    ctx.beginPath();
+                    ctx.arc(col * res + res/2, row * res + res/2, res/3.5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+        }
+    } else {
+        pairs.forEach((p, index) => {
+            const slowTime = time / 1000;
+            // Movimiento suave individual por pareja
+            const offX = Math.sin(slowTime + index) * 5;
+            const offY = Math.cos(slowTime + index) * 3;
+            
+            // Punto 1 del par
+            ctx.beginPath();
+            ctx.arc(p.x * res + res/2 + offX, p.y * res + res/2 + offY, res/3.5, 0, Math.PI * 2);
+            ctx.fill();
+            // Punto 2 del par (pegado)
+            ctx.beginPath();
+            ctx.arc((p.x + 0.8) * res + res/2 + offX, p.y * res + res/2 + offY, res/3.5, 0, Math.PI * 2);
+            ctx.fill();
+        });
+    }
+}
+
+function createPairs() {
+    pairs = [];
+    for (let i = 2; i < COLS - 3; i += 4) {
+        for (let j = 2; j < ROWS - 2; j += 4) {
+            if (Math.random() > 0.3) pairs.push({x: i, y: j});
+        }
+    }
+}
+
+function nextGen() {
+    let nextGrid = grid.map(arr => [...arr]);
+    for (let col = 0; col < COLS; col++) {
+        for (let row = 0; row < ROWS; row++) {
+            let neighbors = 0;
+            for (let i = -1; i < 2; i++) {
+                for (let j = -1; j < 2; j++) {
+                    if (i === 0 && j === 0) continue;
+                    const x = col + i, y = row + j;
+                    if (x >= 0 && y >= 0 && x < COLS && y < ROWS) neighbors += grid[x][y];
+                }
+            }
+            // Reglas con un pequeño factor de mutación para evitar el estancamiento (el "bugueo")
+            if (grid[col][row] === 1) {
+                if (neighbors < 2 || neighbors > 3) nextGrid[col][row] = 0;
+            } else {
+                if (neighbors === 3 || (neighbors === 2 && Math.random() > 0.98)) nextGrid[col][row] = 1;
+            }
+        }
+    }
+    return nextGrid;
+}
+
+function loop(timestamp) {
+    if (!startTime) startTime = timestamp;
+    let elapsed = timestamp - startTime;
+
+    if (elapsed < 6000) {
+        grid = nextGen();
+    } else if (elapsed >= 6000 && phase === "sim") {
+        createPairs();
+        phase = "pair";
+    }
+
+    render(timestamp);
+
+    if (elapsed > 11000) {
+        secretMsg.style.display = 'block';
+        return;
+    }
+    requestAnimationFrame(loop);
+}
+
+seedMI();
+render(0);
+
+startBtn.onclick = () => {
+    startBtn.style.display = 'none';
+    requestAnimationFrame(loop);
+};
+</script>
+</body>
+</html>
